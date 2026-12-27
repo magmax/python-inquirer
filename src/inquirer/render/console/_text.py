@@ -4,6 +4,12 @@ from inquirer import errors
 from inquirer.render.console.base import BaseConsoleRender
 
 
+# Some terminals send Ctrl+H instead of the platform's Backspace code.
+_CTRL_H = "\x08"
+_CTRL_U = "\x15"
+_CTRL_W = "\x17"
+
+
 class Text(BaseConsoleRender):
     title_inline = True
 
@@ -38,13 +44,21 @@ class Text(BaseConsoleRender):
 
         self._autocomplete_state = None
 
-        if pressed == key.BACKSPACE:
+        if pressed in (key.BACKSPACE, _CTRL_H):
             if self.current and self.cursor_offset != len(self.current):
                 if self.cursor_offset > 0:
                     n = -self.cursor_offset
                     self.current = self.current[: n - 1] + self.current[n:]
                 else:
                     self.current = self.current[:-1]
+        elif pressed in (_CTRL_U, _CTRL_W):
+            cursor = len(self.current) - self.cursor_offset
+            start = 0
+            if pressed == _CTRL_W:
+                start = len(self.current[:cursor].rstrip())
+                while start and not self.current[start - 1].isspace():
+                    start -= 1
+            self.current = self.current[:start] + self.current[cursor:]
         elif pressed == key.SUPR:
             if self.current and self.cursor_offset:
                 n = -self.cursor_offset

@@ -41,6 +41,14 @@ Each {code}`Question` require some common arguments. So, you just need to know w
 
 There are pictures of some of them in the [Examples] section.
 
+## Editing text in the console
+
+In Text, Password and Path prompts, Backspace or Ctrl+H deletes the
+character before the cursor. Ctrl+W deletes the preceding word and any
+whitespace between it and the cursor. Ctrl+U deletes everything from the
+start of the line to the cursor. All three leave text to the right of
+the cursor intact.
+
 ## Question Arguments
 
 The main object is {code}`Question`, but it should not be
