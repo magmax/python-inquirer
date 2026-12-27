@@ -111,6 +111,23 @@ class TextRenderTest(unittest.TestCase, helper.BaseTestCase):
 
         self.assertEqual("b", result)
 
+    def test_editing_control_characters(self):
+        for action, expected in (("\x08", "one tw!x"), ("\x17", "one !x"), ("\x15", "!x")):
+            with self.subTest(action=action):
+                stdin = helper.event_factory(*"one twox", key.LEFT, action, "!", key.ENTER)
+                result = ConsoleRender(event_generator=stdin).render(questions.Text("answer"))
+                self.assertEqual(expected, result)
+
+    def test_ctrl_w_skips_trailing_spaces(self):
+        stdin = helper.event_factory(*"one  two  ", "\x17", key.ENTER)
+        result = ConsoleRender(event_generator=stdin).render(questions.Text("answer"))
+        self.assertEqual("one  ", result)
+
+    def test_editing_at_start_keeps_the_rest_of_the_line(self):
+        stdin = helper.event_factory("x", key.LEFT, "\x08", "\x17", "\x15", key.ENTER)
+        result = ConsoleRender(event_generator=stdin).render(questions.Text("answer"))
+        self.assertEqual("x", result)
+
     def test_allows_DELETE_deletion(self):
         stdin_array = ["a", "b", key.LEFT, key.LEFT, "c", key.SUPR, key.SUPR, key.ENTER]
         stdin = helper.event_factory(*stdin_array)
