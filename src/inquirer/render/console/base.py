@@ -2,7 +2,6 @@ from blessed import Terminal
 
 import inquirer
 
-
 # Should be odd number as there is always one question selected
 MAX_OPTIONS_DISPLAYED_AT_ONCE = 13
 half_options = int((MAX_OPTIONS_DISPLAYED_AT_ONCE - 1) / 2)
@@ -31,6 +30,10 @@ class BaseConsoleRender:
 
     def get_current_value(self):
         return ""
+
+    def get_value_parts(self):
+        """Return the displayed text before and after the editing cursor."""
+        return str(self.get_current_value()), ""
 
     def get_options(self):
         return []

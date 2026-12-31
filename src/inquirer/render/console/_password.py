@@ -2,8 +2,9 @@ from inquirer.render.console._text import Text
 
 
 class Password(Text):
-    def get_current_value(self):
-        return self.question.echo * len(self.current) + (self.terminal.move_left * self.cursor_offset)
+    def get_value_parts(self):
+        before, after = super().get_value_parts()
+        return self.question.echo * len(before), self.question.echo * len(after)
 
     def handle_validation_error(self, error):
         if error.reason:
