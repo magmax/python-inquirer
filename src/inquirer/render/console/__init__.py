@@ -21,6 +21,7 @@ class ConsoleRender:
         self.terminal = Terminal()
         self._previous_error = None
         self._position = 0
+        self._wrapped_rows = 0
         self._theme = theme or themes.Default()
 
     def render(self, question, answers=None):
@@ -78,18 +79,42 @@ class ConsoleRender:
         )
         show_default = render.question.default and render.show_default
         header += default_value if show_default else ""
-        msg_template = (
-            "{t.move_up}{t.clear_eol}{tq.brackets_color}[" "{tq.mark_color}?{tq.brackets_color}]{t.normal} {msg}"
+        prompt = "{tq.brackets_color}[{tq.mark_color}?{tq.brackets_color}]{t.normal} {msg}: ".format(
+            tq=self._theme.Question, t=self.terminal, msg=header
+        )
+        before, after = render.get_value_parts()
+        cursor = self._inline_cursor(prompt + before, after) if render.title_inline else ""
+        self.print_str(
+            "\n{t.move_up}{t.clear_eol}{line}{cursor}",
+            line=prompt + before + after,
+            cursor=cursor,
+            lf=not render.title_inline,
         )
 
-        # ensure any user input with { or } will not cause a formatting error
-        escaped_current_value = str(render.get_current_value()).replace("{", "{{").replace("}", "}}")
-        self.print_str(
-            f"\n{msg_template}: {escaped_current_value}",
-            msg=header,
-            lf=not render.title_inline,
-            tq=self._theme.Question,
-        )
+    def _inline_cursor(self, before, after):
+        """Track both the last occupied row and the row we redraw from."""
+        width = self.width
+        before = self.terminal.strip_seqs(before)
+        after = self.terminal.strip_seqs(after)
+        row = column = 0
+        cursor = None
+        for index, char in enumerate(before + after):
+            cells = 1 if char.isascii() and char.isprintable() else self.terminal.length(char)
+            # Wrap only when the next character no longer fits in this row.
+            if column + cells > width:
+                row += 1
+                column = 0
+            if index == len(before):
+                cursor = row, column
+            column += cells
+
+        self._wrapped_rows = row
+        if cursor is None:
+            self._position = row
+            return ""
+
+        self._position, column = cursor
+        return self.terminal.move_up * (row - self._position) + self.terminal.move_x(column)
 
     def _print_hint(self, render):
         msg_template = "{t.move_up}{t.clear_eol}{color}{msg}"
@@ -119,11 +144,16 @@ class ConsoleRender:
     def _relocate(self):
         print(self._position * self.terminal.move_up, end="")
         self._force_initial_column()
+        if self._wrapped_rows:
+            self.clear_eos()
+            self._wrapped_rows = 0
         self._position = 0
 
     def _go_to_end(self, render):
-        positions = len(list(render.get_options())) - self._position
-        if positions > 0:
+        if self._wrapped_rows:
+            print(self.terminal.move_down * (self._wrapped_rows - self._position), end="")
+            self._wrapped_rows = 0
+        elif len(list(render.get_options())) > self._position:
             print(self._position * self.terminal.move_down, end="")
         self._position = 0
 

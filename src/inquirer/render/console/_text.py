@@ -14,7 +14,12 @@ class Text(BaseConsoleRender):
         self._autocomplete_state = None
 
     def get_current_value(self):
-        return self.current + (self.terminal.move_left * self.cursor_offset)
+        before, after = self.get_value_parts()
+        return before + after + (self.terminal.move_left * self.cursor_offset)
+
+    def get_value_parts(self):
+        cursor = max(0, len(self.current) - self.cursor_offset)
+        return self.current[:cursor], self.current[cursor:]
 
     def process_input(self, pressed):
         if pressed == key.CTRL_C:
