@@ -103,6 +103,33 @@ class BaseQuestionTests(unittest.TestCase):
 
         self.assertEqual(expected, q.choices)
 
+    def test_other_choice_does_not_mutate_caller_choices(self):
+        choices = ["a", "b"]
+
+        q = questions.Checkbox("foo", choices=choices, other=True)
+
+        self.assertEqual(["a", "b"], choices)
+        self.assertEqual(3, len(q.choices))
+
+        # Reusing the same list must not accumulate "other" placeholders.
+        q2 = questions.Checkbox("bar", choices=choices, other=True)
+        self.assertEqual(["a", "b"], choices)
+        self.assertEqual(3, len(q2.choices))
+
+    def test_add_choice_does_not_mutate_caller_choices(self):
+        choices = ["a", "b"]
+        q = questions.List("foo", choices=choices)
+
+        q.add_choice("c")
+
+        self.assertEqual(["a", "b"], choices)
+        self.assertEqual(["a", "b", "c"], q.choices)
+
+    def test_callable_choices_still_work(self):
+        q = questions.List("foo", choices=lambda answers: ["a", "b"])
+
+        self.assertEqual(["a", "b"], q.choices)
+
     def test_validate_false_raises_exception(self):
         name = "foo"
         q = questions.Question(name, validate=False)
