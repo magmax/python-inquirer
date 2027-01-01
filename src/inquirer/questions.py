@@ -52,10 +52,7 @@ class Question:
     ):
         self.name = name
         self._message = message
-        # Copy sequence choices so appending the "other" placeholder (or
-        # add_choice) does not mutate the caller's list. Callable choices
-        # are resolved later and are kept as-is.
-        self._choices = list(choices) if choices and not callable(choices) else choices or []
+        self._choices = choices or []
         self._default = default
         self._ignore = ignore
         self._validate = validate
@@ -64,7 +61,7 @@ class Question:
         self.hints = hints
         self._other = other
 
-        if self._other:
+        if self._other and GLOBAL_OTHER_CHOICE not in self._choices:
             self._choices.append(GLOBAL_OTHER_CHOICE)
 
     def add_choice(self, choice):
