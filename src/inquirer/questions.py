@@ -61,7 +61,7 @@ class Question:
         self.hints = hints
         self._other = other
 
-        if self._other:
+        if self._other and GLOBAL_OTHER_CHOICE not in self._choices:
             self._choices.append(GLOBAL_OTHER_CHOICE)
 
     def add_choice(self, choice):

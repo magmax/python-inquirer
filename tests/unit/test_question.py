@@ -103,6 +103,31 @@ class BaseQuestionTests(unittest.TestCase):
 
         self.assertEqual(expected, q.choices)
 
+    def test_other_choice_not_duplicated_when_reusing_choices(self):
+        choices = ["a", "b"]
+
+        q = questions.Checkbox("foo", choices=choices, other=True)
+
+        self.assertEqual(3, len(q.choices))
+
+        # Reusing the same list must not accumulate "other" placeholders.
+        q2 = questions.Checkbox("bar", choices=choices, other=True)
+        self.assertEqual(3, len(q2.choices))
+        self.assertEqual(3, len(choices))
+
+    def test_other_choice_position_kept_when_already_present(self):
+        from inquirer.questions import GLOBAL_OTHER_CHOICE
+
+        choices = ["a", GLOBAL_OTHER_CHOICE, "b"]
+        q = questions.Checkbox("foo", choices=choices, other=True)
+
+        self.assertEqual(choices, q.choices)
+
+    def test_callable_choices_still_work(self):
+        q = questions.List("foo", choices=lambda answers: ["a", "b"])
+
+        self.assertEqual(["a", "b"], q.choices)
+
     def test_validate_false_raises_exception(self):
         name = "foo"
         q = questions.Question(name, validate=False)
